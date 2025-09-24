@@ -8,6 +8,7 @@ const pos=(id,x,y)=>{const s=document.getElementById(id).parentElement; s.style.
 const clean=()=>{(window.__lines||[]).forEach(l=>l.remove()); window.__lines=[];};
 const prec=o=>o==='+'||o==='-'?1:o==='*'||o==='/'?2:0, isNum=t=>/^\d+$/.test(t), isOp=t=>/[+\-*/]/.test(t);
 
+
 function tok(expr){
   const t=(expr.replace(/\s+/g,'').match(/(\d+|\+|\-|\*|\/|\(|\))/g)||[]), out=[];
   for(let i=0;i<t.length;i++){
@@ -63,16 +64,32 @@ function draw(n){
     window.__lines.push(new LeaderLine(document.getElementById(n.id),document.getElementById(n.r.id),estilos));
   }
 }
+
+
+function inorden(n,res=[]){ if(!n) return res; if(n.t==='o'){ inorden(n.l,res); res.push(n.v); inorden(n.r,res); } else res.push(n.v); return res; }
+function preorden(n,res=[]){ if(!n) return res; res.push(n.v); if(n.t==='o'){ preorden(n.l,res); preorden(n.r,res); } return res; }
+function postorden(n,res=[]){ if(!n) return res; if(n.t==='o'){ postorden(n.l,res); postorden(n.r,res); } res.push(n.v); return res; }
+
+const recorridos=$("#recorridos");
+
 btn.addEventListener("click",()=>{
   const expr=($("#expresion").value||'').trim();
-  if(!validacion.test(expr)) return alert("No valida");
+  if(!validacion.test(expr)) return alert("No es valido.");
   try{
     const tk=tok(expr);
-    if(!parenOK(tk)) return alert("Faltan Parentesis");
-    if(!seqOK(tk))   return alert("Secuencia no valida");
-    if(!top1op(tk))  return alert("Faltan Parentesis.");
+    if(!parenOK(tk)) return alert("Paréntesis desbalanceados.");
+    if(!seqOK(tk))   return alert("Secuencia inválida.");
+    if(!top1op(tk))  return alert("No se permiten cadenas de operadores al mismo nivel. Usa paréntesis.");
     clean(); arbol.innerHTML='';
     const ast=rpn2ast(toRPN(tk));
     place(ast); draw(ast);
+
+    recorridos.innerHTML=`
+      <ul>
+        <li><b>Inorden:</b> ${inorden(ast).join(" ")}</li>
+        <li><b>Preorden:</b> ${preorden(ast).join(" ")}</li>
+        <li><b>Postorden:</b> ${postorden(ast).join(" ")}</li>
+      </ul>
+    `;
   }catch(e){ console.error(e); alert("Error: "+e.message); }
 });
